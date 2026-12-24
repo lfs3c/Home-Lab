@@ -2,7 +2,7 @@
 set -e
 cd "$(dirname "$0")"
 python3 -B -m unittest tests.teste tests.extras
-echo "Natal v1.3 • Fundo e 4 emblemas verificados"
+echo "Natal v1.4 • Fundo e 4 emblemas verificados"
 echo 'No LaptopU abra http://127.0.0.1:8764/#teste'
 echo 'Para os celulares e tablet, escolha o IP do Wi-Fi:'
 for ip in $(hostname -I); do

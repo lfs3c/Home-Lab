@@ -7,7 +7,7 @@ class More(unittest.TestCase):
     setUp,do,end=teste.Test.setUp,teste.Test.do,teste.Test.end
 
     def test_accounts(self):
-        with self.assertRaises(ValueError):self.do('login','',pin='no')
+        with self.assertRaises(ValueError):self.do('pair','',code='no')
     def test_expired(self):
         with self.assertRaises(ValueError):self.do('pause',self.b)
     def test_spectator(self):
@@ -29,7 +29,7 @@ class More(unittest.TestCase):
         self.assertTrue(self.do('state')['winner'])
     def test_reveal(self):
         self.do('aim',self.p,target=self.b['id']);self.end()
-        for u in ['',self.b,self.p]:
+        for u in [self.tablet,self.b,self.p]:
             self.assertTrue(all(p['role'] for p in self.do('state',u)['players']))
     def test_revenge(self):
         self.do('notes',self.p,text='privado')
@@ -68,7 +68,7 @@ class More(unittest.TestCase):
         self.assertFalse(self.g.win)
     def test_cuffed_visibility(self):
         self.do('cuff',self.p,target=self.b['id'])
-        self.assertEqual([p['id'] for p in self.do('state','')['players'] if p['cuffed']],[self.b['id']])
+        self.assertEqual([p['id'] for p in self.do('state',self.tablet)['players'] if p['cuffed']],[self.b['id']])
     def test_negative(self):
         self.do('test',self.b);self.end()
         self.assertIn('Negativo',self.do('state',self.b)['test'])
@@ -138,3 +138,55 @@ class More(unittest.TestCase):
         self.setUp(6);self.assertEqual(len(self.c),4)
     def test_seven(self):
         self.setUp(7);self.assertEqual(len(self.c),5)
+
+class Pairing(unittest.TestCase):
+    def setUp(self):
+        self.g=Game()
+        self.key=self.call('claim')['token']
+        self.code=self.call('state',self.key)['code']
+
+    def call(self,a,token='',**extra):
+        return self.g.action(dict(a=a,token=token,version=self.g.version,**extra),0)
+
+    def test_first_host(self):
+        with self.assertRaises(ValueError):self.call('claim')
+        self.assertTrue(re.fullmatch('[0-9]{6}',self.code))
+
+    def test_table_only(self):
+        tablet=self.call('pair',code=self.code)['token']
+        state=self.call('state',tablet)
+        self.assertTrue(state['tablet'])
+        self.assertFalse({'admin','code','recovery','events'} & state.keys())
+        with self.assertRaises(ValueError):self.call('setup',tablet,n=5,seconds=60)
+
+    def test_single_use(self):
+        self.call('pair',code=self.code)
+        with self.assertRaises(ValueError):self.call('pair',code=self.code)
+
+    def test_new_table(self):
+        old=self.call('pair',code=self.code)['token']
+        self.call('newcode',self.key)
+        self.call('pair',code=self.g.code)
+        self.assertNotIn('tablet',self.call('state',old))
+
+    def test_wait_for_table(self):
+        self.call('setup',self.key,n=5,seconds=60)
+        with self.assertRaises(ValueError):self.call('join',name='Ana')
+
+    def test_restore_host(self):
+        backup=self.g.recovery
+        new=self.call('recover',code=backup)['token']
+        self.assertNotIn('admin',self.call('state',self.key))
+        self.assertTrue(self.call('state',new)['admin'])
+        with self.assertRaises(ValueError):self.call('recover',code=backup)
+
+    def test_saved_table(self):
+        old=sv.DATA
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                sv.DATA=Path(d)
+                tablet=self.call('pair',code=self.code)['token']
+                save(self.g);self.g=restore()
+                self.assertTrue(self.call('state',tablet)['tablet'])
+                self.assertTrue(self.call('state',self.key)['admin'])
+        finally:sv.DATA=old

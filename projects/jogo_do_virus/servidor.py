@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 os.chdir(Path(__file__).parent)
 QUEST = Path('perguntas.txt').read_text().splitlines()
-PIN = secrets.token_hex(5)
+
 lock = threading.Lock()
 C,P,T = 'Cidadão','Policial','Terrorista'
 def uid(): return secrets.token_urlsafe(24)
@@ -25,6 +25,10 @@ class Game:
         self.left = 0
         self.questions = {}
         self.admin = ''
+        self.tablet = ''
+        self.code = ''
+        self.recovery = ''
+        self.failures = []
         self.events=[]
         self.seen={}
         self.match=uid()
@@ -87,11 +91,31 @@ class Game:
         admin=bool(self.admin and token==self.admin)
         me=next((p for p in self.players.values() if token==p['key']),None)
         if me:self.seen[me['id']]=now
-        if a=='login':
-            check(d.get('pin')==PIN,'Código incorreto')
-            self.admin=self.admin or uid()
+        tablet=bool(self.tablet and token==self.tablet)
+        if a=='claim':
+            check(not self.admin,'Já existe um narrador nesta sala.')
+            self.admin=uid()
+            self.code=f'{secrets.randbelow(1000000):06d}'
+            self.recovery=secrets.token_hex(8)
+            return dict(token=self.admin)
+        if a in ('pair','recover'):
+            self.failures=[t for t in self.failures if now-t<30]
+            check(len(self.failures)<6,'Aguarde 30 segundos antes de tentar novamente.')
+            expected=self.code if a=='pair' else self.recovery
+            supplied=str(d.get('code','')).strip().lower()
+            if not expected or not supplied.isascii() or not secrets.compare_digest(expected,supplied):
+                self.failures.append(now)
+                raise ValueError('Código inválido ou já utilizado.')
+            self.failures=[]
+            if a=='pair':
+                self.tablet=uid()
+                self.code=''
+                return dict(token=self.tablet)
+            self.admin=uid()
+            self.recovery=secrets.token_hex(8)
             return dict(token=self.admin)
         if a=='join':
+            check(self.tablet,'Aguarde a conexão da mesa central.')
             check(self.phase=='Sala' and len(self.players)<self.n,'Sala fechada')
             name=d['name'].strip()
             check(0<len(name)<=18 and all(p['name'].casefold()!=name.casefold() for p in self.players.values()),'Escolha outro nome')
@@ -102,19 +126,26 @@ class Game:
             self.seen[i]=now
             self.record(name+' entrou')
             return dict(token=self.players[i]['key'])
-        if a=='state': return self.view(admin,me,now)
+        if a=='state':
+            if not (admin or tablet or me):
+                return dict(phase=self.phase,theme=self.theme,match=self.match,version=self.version,
+                            n=self.n,players=[],log=[],winner='',round=0,claimed=bool(self.admin),paired=bool(self.tablet))
+            result=self.view(admin,me,now)
+            if admin:result.update(code=self.code,recovery=self.recovery,paired=bool(self.tablet))
+            if tablet:result['tablet']=True
+            return result
         check(d.get('version')==self.version,'A fase mudou. Atualize a tela.')
         if admin:
             if a=='reset':
-                key=self.admin
                 self.__init__()
-                self.admin=key
+            elif a=='newcode':
+                self.code=f'{secrets.randbelow(1000000):06d}'
             elif a=='rematch':
                 check(self.phase=='Fim')
-                roster,config=self.players,(self.n,self.duration,self.theme,self.admin,self.seen)
+                roster,config=self.players,(self.n,self.duration,self.theme,self.admin,self.seen,self.tablet,self.code,self.recovery)
                 old={i:p['role'] for i,p in roster.items()}
                 self.__init__()
-                self.n,self.duration,self.theme,self.admin,self.seen=config
+                self.n,self.duration,self.theme,self.admin,self.seen,self.tablet,self.code,self.recovery=config
                 self.dealt=old
                 for i,p in roster.items():
                     self.players[i]=dict(id=i,key=p['key'],name=p['name'],photo=p['photo'],dead='',public='',virus=0,role='',aim='',test='',notes='',history=[],used=[],spent=False)
@@ -239,7 +270,7 @@ def save(g):
     DATA.mkdir(mode=0o700,parents=True,exist_ok=True)
     with (DATA/'estado.tmp').open('w') as f:
         os.chmod(f.fileno(),0o600)
-        json.dump({k:v for k,v in vars(g).items() if k not in ('seen','admin','end')},f,ensure_ascii=False)
+        json.dump({k:v for k,v in vars(g).items() if k not in ('seen','failures','end')},f,ensure_ascii=False)
         f.flush()
         os.fsync(f.fileno())
     (DATA/'estado.tmp').replace(DATA/'estado.json')
@@ -284,10 +315,11 @@ class Handler(BaseHTTPRequestHandler):
             check(isinstance(data,dict))
             with lock:
                 before=game.version
+                result=None
                 try: result=game.action(data,time.monotonic())
                 finally:
-                    if game.version!=before or data.get('a') not in ('state','login'):save(game)
-                if data.get('a')=='state' and 'players' in result and not result.get('id'):
+                    if game.version!=before or (data.get('a')!='state' and result is not None):save(game)
+                if data.get('a')=='state' and result.get('tablet'):
                     result['lan']=os.environ.get('NATAL_IP','')
                 result=json.dumps(result).encode()
         except (ValueError,KeyError,TypeError,AttributeError,RecursionError) as e:
@@ -299,7 +331,7 @@ if __name__=='__main__':
     game=restore()
     server=ThreadingHTTPServer(('0.0.0.0',int(os.getenv('NATAL_PORT','8764'))),Handler)
     threading.Thread(target=checkpoint,daemon=True).start()
-    print('Narrador • código privado',PIN,flush=True)
+    print('Natal v1.4 • Abra o painel do narrador no celular.',flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:
         with lock:

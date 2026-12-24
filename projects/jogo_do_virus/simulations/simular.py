@@ -2,7 +2,7 @@
 import random, csv
 from collections import defaultdict
 from unittest.mock import patch
-from servidor import Game, PIN, P, T, C
+from servidor import Game, P, T, C
 
 plans=['Tiro imediato','Algema cedo','Algema tarde','Cautela','Pistas parciais']
 def run(seed,n,plan,detail=False):
@@ -11,7 +11,8 @@ def run(seed,n,plan,detail=False):
     now=0
     def do(user,a,**d):
         return g.action(dict(token=user['key'],a=a,version=g.version,**d),now)
-    admin={'key':g.action(dict(a='login',pin=PIN),0)['token']}
+    admin={'key':g.action(dict(a='claim'),0)['token']}
+    g.action(dict(a='pair',code=g.code),0)
     do(admin,'setup',n=n,seconds=300)
     for name in ['Ana','Beto','Caio','Dani','Eva','Fábio','Gabi'][:n]:
         do({'key':''},'join',name=name)

@@ -2,7 +2,7 @@
 
 Jogo presencial de dedução social para 5 a 7 jogadores e um narrador. Cada jogador usa o navegador do celular. A mesa central exibe fotos, cronômetro e resultados públicos.
 
-**Versão 1.3 em teste local.** O pacote inclui uma configuração de Docker Compose para o LF1. A implantação ainda não foi realizada.
+**Versão 1.4 em teste local.** O pacote inclui uma configuração de Docker Compose para o LF1. A implantação ainda não foi realizada.
 
 ## Teste no LaptopU
 
@@ -12,7 +12,17 @@ Nesta pasta, com Python 3.10 ou superior, execute
 bash iniciar.sh
 ```
 
-Abra o [painel do narrador](http://127.0.0.1:8764/#narrador) e digite o código do terminal. Para explorar as telas sozinho, abra as [prévias](http://127.0.0.1:8764/#teste). No tablet, use o endereço Wi-Fi indicado no terminal, escolha **Mesa central** e toque em **Ativar som**. Os jogadores entram pelo QR Code.
+## Na festa
+
+1. Abra o endereço do jogo no celular antes dos convidados e escolha **Painel do narrador**. O primeiro navegador que abrir o painel assume uma sala livre. Guarde a chave em **Recuperar acesso ao painel** caso precise mudar de aparelho.
+2. Escolha tema, quantidade de jogadores e segundos por rodada. Toque em **Abrir sala**.
+3. No tablet, abra o mesmo endereço, escolha **Abrir mesa central**, informe o código de seis dígitos exibido no celular e toque em **Vincular tablet**. O código é de uso único e só conecta a mesa.
+4. Ative o som e a tela cheia. Os jogadores escaneiam o QR, escolhem nome e selfie. O QR contém apenas o endereço de entrada.
+5. Com a sala cheia, toque em **Iniciar partida** no celular. A mesa substitui o QR pelo cronômetro e mantém as fotos e os nomes em círculo.
+
+Para trocar o tablet, use **Conectar outro tablet** no narrador. O vínculo anterior expira quando o novo tablet entra. Reabra o painel no mesmo navegador, endereço e porta para retomar a sessão. A recuperação com chave privada invalida a sessão antiga. Ao encerrar e limpar a sala, os vínculos são apagados.
+
+No LaptopU, as [prévias](http://127.0.0.1:8764/#teste) permitem testar a interface sem Docker.
 
 ## Docker Compose
 
@@ -27,10 +37,9 @@ O exemplo usa apenas a interface local. Para jogar pela rede, ajuste `NATAL_IP` 
 ```bash
 docker compose config -q
 docker compose up -d --build
-docker compose logs --tail 10 natal
 ```
 
-O código do narrador aparece no log e muda quando o servidor reinicia. Guarde o código em privado. Acesse a porta 8764 pelo endereço configurado.
+Acesse a porta 8764 pelo endereço configurado.
 
 ## Dados e privacidade
 

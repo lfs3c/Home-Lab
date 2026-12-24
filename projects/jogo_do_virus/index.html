@@ -60,13 +60,24 @@ body:not(.normal) .win.safe,.win.safe{background:#092337f5;border-color:#e7bf76;
 .table .ring{width:min(88vw,72svh);margin:3svh auto}
 .table .seat{font-size:2.8cqw}
 @media(max-width:520px){.table .ring{margin:12svh auto}.lobby{margin:12px 0}}
+
+.connect{max-width:430px;margin:15svh auto 0}
+#paircode,#pairInput{text-align:center;font:700 clamp(26px,8vw,42px) monospace;letter-spacing:.15em;padding:12px 0}
+#paircode{background:#061611;color:#ffda8e;border:1px solid #826a43}
+.ring .center{width:48%}
+.ring .invite{width:100%;padding:1.3cqw;border-radius:3cqw;font-size:2cqw}
+.ring .invite small{font-size:2cqw;letter-spacing:.14cqw}
+.ring .invite svg{margin:.7cqw auto;width:35cqw}
+.ring .invite div{overflow-wrap:anywhere}
+.ring .seat{font-weight:600;line-height:1.14}
+.ring .face{margin-bottom:.5cqw}
 </style><script src="/qr.js"></script>
 <main></main><div id=msg role=status></div>
 <script>
 const root=document.querySelector('main'), $=id=>document.getElementById(id), esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let offline=location.protocol==='file:'||location.protocol==='blob:'||location.protocol==='data:'||!!(location.pathname&&location.pathname!=='/')||globalThis.self!==globalThis.top
-function session(k){try{return (mode==='jogar'?localStorage:sessionStorage)[k]||''}catch{return ''}}
-let mode=location.hash.slice(1),key='virus-'+mode,token=!mode||mode==='mesa'?'':session(key),s={},last='',busy=false,timer,notesTimer,photo='',sound=false,previous
+function session(k){try{return (['jogar','mesa','narrador'].includes(mode)?localStorage:sessionStorage)[k]||''}catch{return ''}}
+let mode=location.hash.slice(1),key='virus-'+mode,token=mode?session(key):'',s={},last='',busy=false,timer,notesTimer,photo='',sound=false,previous
 const questions={"1": "Você acredita que está infectado?", "2": "Você já utilizou seu único exame?", "3": "Seu último exame deu negativo?", "4": "Você acha que foi infectado nesta rodada?", "5": "Você acredita que alguém nesta mesa está escondendo uma infecção?", "6": "Você é um cidadão comum?", "7": "Você é o Policial?", "8": "Você é o Terrorista?", "9": "Você sabe quem é o Terrorista?", "10": "Você desconfia de alguém que ainda está vivo?", "11": "Você realizou alguma ação especial nesta rodada?", "12": "Você tentou prejudicar outro jogador nesta partida?", "13": "Você já mentiu durante algum interrogatório?", "14": "Você pretende utilizar seu exame nesta rodada?", "15": "Você está escondendo alguma informação importante dos outros jogadores?", "16": "Você confia no jogador que está à sua esquerda?", "17": "Você confia no jogador que está à sua direita?", "18": "Você acredita que o Policial já identificou o Terrorista?", "19": "Você considera que suas decisões estão ajudando os cidadãos?", "20": "Você mentiu para alguém nesta rodada?"}
 const roles=['Policial','Terrorista','Cidadão','Eliminado']
 let preview=['policial','terrorista','cidadao','eliminado'].indexOf(mode)
@@ -116,7 +127,7 @@ async function act(a,data={}){
  try{let r=await api(a,data);if(r.token)remember(r.token)
  if(a==='chat')$('chat').value=''
  if(['ask','test','answer','aim'].includes(a))say('Aguardando os demais jogadores')
- if(a==='reset')location.reload()
+ if(a==='reset'){remember('');location.replace('/');return}
  }catch(e){say(e.message)}finally{busy=false;refresh()}
 }
 const btn=(label,code,alt=false)=>'<button class="'+(alt?'alt':'')+'" onclick="'+code+'">'+label+'</button>'
@@ -130,19 +141,35 @@ function channel(admin){
  (admin?'':'<textarea id=chat maxlength=500 placeholder="Pergunta anônima"></textarea>'+btn('Enviar pergunta',"act('chat',{text:$('chat').value})"))+
  s.chat.map(q=>section(esc(q.text),esc(q.reply)||(admin?'<textarea maxlength=500 id="q'+q.id+'"></textarea>'+btn('Responder',"act('reply',{id:'"+q.id+"',text:$('q"+q.id+"').value})"):'Aguardando resposta'))).join(''))
 }
+function copyCode(){
+ const field=$('paircode')
+ field.select()
+ field.setSelectionRange(0,field.value.length)
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).then(()=>say('Código copiado')).catch(()=>say('Toque e segure para copiar'))
+ else say(document.execCommand('copy')?'Código copiado':'Toque e segure para copiar')
+}
+function pairing(){
+ const body=s.code?'<label for=paircode>Código da mesa</label><input id=paircode readonly value="'+esc(s.code)+'">'+btn('Copiar código','copyCode()',true)+'<p>No tablet, abra a mesa central e digite os seis números.</p>':'<strong>✓ Mesa vinculada</strong>'+btn('Conectar outro tablet',"act('newcode')",true)
+ return section('Mesa central',body)+fold('backup','Recuperar acesso ao painel','Guarde esta chave em privado para trocar de celular. Ela permite controlar a sala.<input readonly value="'+esc(s.recovery)+'" onclick="this.select()">')
+}
+function linkScreen(){
+ return '<div class=connect><small>'+s.theme+'</small>'+section('Vincular mesa','<label for=pairInput>Digite o código do narrador</label><input type=text autofocus autocomplete=off id=pairInput inputmode=numeric maxlength=6 placeholder="000000">'+btn('Vincular tablet',"act('pair',{code:$('pairInput').value})"))+'</div>'
+}
+
 function host(){
- if(!s.admin)return section('Narrador','Código exibido no terminal<input type=password id=pin>'+btn('Entrar',"act('login',{pin:$('pin').value.trim()})"))
- if(s.phase==='Configuração')return section('Preparar partida','Tema<select id=theme><option>Natal Contaminado</option><option>Jogo do Vírus</option></select>Jogadores<select id=n><option>5</option><option>6</option><option>7</option></select>Segundos por rodada • 10 a 3600<input type=number id=sec value=300 min=10 max=3600>'+btn('Abrir sala',"act('setup',{n:$('n').value,seconds:$('sec').value,normal:!!$('theme').selectedIndex})"))
+ if(!s.admin)return section('Sala com narrador','Abra o painel no navegador que criou a sala ou use a chave privada de recuperação.<input type=password id=restore placeholder="Chave de recuperação">'+btn('Recuperar painel',"act('recover',{code:$('restore').value})"))
+ if(s.phase==='Configuração')return pairing()+section('Preparar partida','Tema<select id=theme><option>Natal Contaminado</option><option>Jogo do Vírus</option></select>Jogadores<select id=n><option>5</option><option>6</option><option>7</option></select>Segundos por rodada • 10 a 3600<input type=number id=sec value=300 min=10 max=3600>'+btn('Abrir sala',"act('setup',{n:$('n').value,seconds:$('sec').value,normal:!!$('theme').selectedIndex})"))
  let controls={'Fim':btn('Revanche • manter jogadores e fotos',"if(confirm('Limpar o histórico, sortear novamente e manter os jogadores?'))act('rematch')"),'Sala':s.players.length===s.n?action('Iniciar partida','start'):'Aguardando jogadores','Em jogo':action('Pausar','pause'),'Pausa':action('Continuar','resume'),'Apuração':action('Publicar resultados','publish'),'Intervalo':action('Próxima rodada','start')}
- return '<h2 id=time>'+clock()+'</h2>'+(controls[s.phase]||'')+timeline()+channel(true)+section('Painel privado • '+s.players.length+'/'+s.n,s.players.map(p=>'<p><strong>'+esc(p.name)+'</strong> '+(p.online?'<span class=online>● Online</span> ':'<span class=away>○ Desconectado</span> ')+esc(p.role)+(p.cuffed?' • Algemado':'')+(p.aim?' → '+nameOf(p.aim):'')+(p.virus?' • Infecção R'+p.virus:'')+(p.dead?' • Morte por '+p.dead:'')+(p.test?' • Exame '+p.test:'')+'</p>').join('')+'Inocentes mortos pelo policial • '+s.kills)+btn('Encerrar e limpar sala',"if(confirm('Apagar esta partida e remover todos os jogadores?'))act('reset')",true)
+ return (s.phase==='Sala'?pairing():fold('pairPanel','Conexão e recuperação',pairing()))+'<h2 id=time>'+clock()+'</h2>'+(controls[s.phase]||'')+timeline()+channel(true)+section('Painel privado • '+s.players.length+'/'+s.n,s.players.map(p=>'<p><strong>'+esc(p.name)+'</strong> '+(p.online?'<span class=online>● Online</span> ':'<span class=away>○ Desconectado</span> ')+esc(p.role)+(p.cuffed?' • Algemado':'')+(p.aim?' → '+nameOf(p.aim):'')+(p.virus?' • Infecção R'+p.virus:'')+(p.dead?' • Morte por '+p.dead:'')+(p.test?' • Exame '+p.test:'')+'</p>').join('')+'Inocentes mortos pelo policial • '+s.kills)+btn('Encerrar e limpar sala',"if(confirm('Apagar esta partida e remover todos os jogadores?'))act('reset')",true)
 }
 function table(){
- return '<div class=ring><div class=center>'+esc(s.phase)+'<b id=time>'+clock()+'</b>'+(s.winner?'Vitória<br>'+esc(s.winner):'Rodada '+s.round)+'</div>'+s.players.map((p,j)=>{
+ const middle=s.phase==='Sala'?invite():esc(s.phase)+'<b id=time>'+clock()+'</b>'+(s.winner?'Vitória<br>'+esc(s.winner):'Rodada '+s.round)
+ return '<div class=ring><div class=center>'+middle+'</div>'+s.players.map((p,j)=>{
  let a=2*Math.PI*j/s.n
  return '<div class=seat style="left:'+(50+39*Math.sin(a))+'%;top:'+(49-39*Math.cos(a))+'%"><div class=face>'+(p.photo?'<img src="'+esc(p.photo)+'">':esc(p.name[0]))+(p.public?'<i class="'+(p.public==='Vírus'?'virus':'')+'">✕</i>':p.cuffed?'<i>⛓</i>':'')+'</div>'+(p.number||'')+' '+esc(p.name)+(p.cuffed?'<br>Algemado':'')+'</div>'
  }).join('')+'</div>'
 }
-const persistent=mode==='jogar'
+const persistent=['jogar','mesa','narrador'].includes(mode)
 function remember(value){
  token=value
  try{(persistent?localStorage:sessionStorage).setItem(key,value)}catch{say('Este navegador não guarda a sessão')}
@@ -163,7 +190,7 @@ function play(i){
  source.buffer=buffers[i];source.connect(ctx.destination);source.start()
 }
 function pulse(){
- if(mode!=='mesa'||s.phase!=='Em jogo'||!$('time'))return
+ if(mode!=='mesa'||!s.tablet||s.phase!=='Em jogo'||!$('time'))return
  let now=performance.now()
  if(now-synced>2000){$('time').textContent='—:—';return}
  let remaining=Math.max(0,Math.ceil((deadline-now)/1000))
@@ -198,9 +225,11 @@ function victory(){
  return '<section class="win '+(evil?'evil':'safe')+'"><div class="insignia badge'+(evil?1:0)+'"><i></i></div><small>Fim de jogo • Rodada '+s.round+'</small><h1>'+(evil?'O vírus venceu':'A cidade está salva')+'</h1><h2>Vitória • '+esc(s.winner)+'</h2>'+s.players.map(p=>'<div class=reveal><span>'+p.number+' · '+esc(p.name)+'</span><strong>'+esc(p.role)+'</strong></div>').join('')+'</section>'
 }
 function board(){
+ if(!s.tablet)return linkScreen()
  let tools='<div class=tools>'+btn(document.fullscreenElement?'Sair da tela cheia':'Tela cheia','wide()',true)+(s.audio?btn(sound?'Silenciar':'Ativar som','enableSound()',true):'')+'</div>'
  if(s.phase==='Fim')return victory()+tools
- if(s.phase==='Sala'||s.phase==='Configuração')return '<div class=lobby>'+invite()+'<section><small>'+s.theme+'</small><h2>'+(s.n?s.players.length+' de '+s.n+' na sala':'Aguardando o narrador')+'</h2>'+s.players.map(p=>'<p>'+esc(p.name)+'</p>').join('')+'</section></div>'+tools
+ if(s.phase==='Configuração')return '<div class=connect><h1>Mesa vinculada</h1><p>Aguarde o narrador abrir a sala.</p></div>'+tools
+ if(s.phase==='Sala')return '<small>'+s.theme+' • '+s.players.length+' de '+s.n+' jogadores</small>'+table()+tools
  return '<small>'+s.theme+'</small>'+table()+tools
 }
 function timeline(){
@@ -212,7 +241,7 @@ async function selfie(file){
  c.width=c.height=180;c.getContext('2d').drawImage(img,(img.width-d)/2,(img.height-d)/2,d,d,0,0,180,180);photo=c.toDataURL('image/jpeg',.75);say('Foto pronta')}catch{say('Escolha uma foto JPEG')}
 }
 function player(){
- if(!s.id)return s.phase==='Sala'?section('Entrar na sala','Seu nome<input id=nick maxlength=18>Selfie opcional<input type=file accept="image/*" capture=user onchange="selfie(this.files[0])">'+btn('Participar',"act('join',{name:$('nick').value,photo})")):'Aguarde o narrador abrir a sala.'
+ if(!s.id)return s.phase==='Sala'&&s.paired?section('Entrar na sala','Seu nome<input id=nick maxlength=18>Selfie opcional<input type=file accept="image/*" capture=user onchange="selfie(this.files[0])">'+btn('Participar',"act('join',{name:$('nick').value,photo})")):'Aguarde o narrador abrir a sala.'
  let active=s.phase==='Em jogo'&&!s.blocked
  let targets=id=>'<select id="'+id+'"><option value="">Escolha uma pessoa</option>'+s.players.filter(p=>p.id!==s.id&&!p.public).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select>'
  let power=''
@@ -257,10 +286,10 @@ function render(){
  
  if(s.phase==='Fim'&&mode.startsWith('joga')){root.innerHTML=victory();return}
  if(mode==='teste'){
-root.innerHTML=title+demoMenu()+section('Teste no LaptopU • Natal v1.3','Abra primeiro o narrador e configure a sala. Depois abra cada participante em uma aba.'+['narrador','mesa',...Array.from({length:s.n||5},(_,i)=>'jogador'+(i+1))].map(m=>'<a style="color:var(--gold);display:block;padding:10px" href="#'+m+'" target="_blank" rel="noopener">'+m+'</a>').join(''));return}
+root.innerHTML=title+demoMenu()+section('Teste no LaptopU • Natal v1.4','Abra primeiro o narrador e configure a sala. Depois abra cada participante em uma aba.'+['narrador','mesa',...Array.from({length:s.n||5},(_,i)=>'jogador'+(i+1))].map(m=>'<a style="color:var(--gold);display:block;padding:10px" href="#'+m+'" target="_blank" rel="noopener">'+m+'</a>').join(''));return}
 if(!mode){root.innerHTML='<div class=hero><div class=star>'+(document.body.className?'☣':'❄')+'</div><small>Dedução social • 5 a 7 pessoas</small>'+title+'<p>Uma mesa. Um vírus. Em quem você confia?</p></div>'+['jogar','mesa','narrador'].map((m,i)=>btn(['Entrar como jogador','Abrir mesa central','Painel do narrador'][i],"location.hash='"+m+"'",i)).join('')+btn('Teste individual',"location.hash='teste'",true);return}
  root.innerHTML=(s.phase==='Fim'&&s.admin?victory():header(title)+(s.winner?'<h2>Vitória • '+s.winner+'</h2>':''))+(mode==='narrador'?host():player())
- for(let [id,v,o,d] of fields){let x=$(id);if(x){if(o!==undefined)x.open=o;else{x.value=v;x.disabled=d}}}
+ for(let [id,v,o,d] of fields){let x=$(id);if(x&&!x.readOnly){if(o!==undefined)x.open=o;else{x.value=v;x.disabled=d}}}
  if(focus)$(focus)?.focus({preventScroll:true})
 }
 let seq=0
@@ -275,6 +304,11 @@ async function refresh(){
  let id=++seq,rev=revision
  try{
  let r=await api('state');if(id!==seq||revision!==rev)return
+ if(mode==='narrador'&&!r.admin&&!r.claimed){
+   const auth=await api('claim')
+   remember(auth.token)
+   r=await api('state')
+ }
  if(previous&&r.match&&previous.match!==r.match){
  clearTimeout(notesTimer);root.innerHTML='';last='';hiddenRole=false;photo=''
  }
@@ -283,7 +317,7 @@ async function refresh(){
  if(previous?.round!==r.round||previous?.match!==r.match)beeps.clear()
  }
  if(r.inbox?.some(q=>!q.answer&&!previous?.inbox?.some(old=>old.id===q.id)))say('Você recebeu um interrogatório')
- if(mode==='mesa'&&previous){
+ if(mode==='mesa'&&r.tablet&&previous?.tablet){
  if(r.round>previous.round){say('Rodada '+r.round+' começou!');if(sound)play(1)}
  if(r.players.some(p=>p.cuffed)&&lastCuff!==r.match+'-'+r.round){lastCuff=r.match+'-'+r.round;say('CLAC! Algemas usadas');if(sound)play(0)}
  }

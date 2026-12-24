@@ -4,7 +4,8 @@ class Test(unittest.TestCase):
     def setUp(self,n=5):
         self.g=g=Game()
         self.t=0
-        self.admin=g.action(dict(a='login',pin=PIN),0)['token']
+        self.admin=g.action(dict(a='claim'),0)['token']
+        self.tablet={'key':g.action(dict(a='pair',code=g.code),0)['token']}
         self.do('setup',n=n,seconds=120)
         for i in range(n): self.do('join','',name=f'Pessoa{i}')
         self.do('start')
@@ -124,7 +125,7 @@ class Interface(unittest.TestCase):
     def test_arte_natal(self):
         import base64
         html=Path("index.html").read_text()
-        self.assertIn("Natal v1.3",html)
+        self.assertIn("Natal v1.4",html)
         self.assertEqual(html.count("data:image/png;base64,"),5)
         art=html.split("body:not(.normal)::after,body:not(.normal) main::before{")[1]
         png=base64.b64decode(art.split("base64,")[1].split('"')[0],validate=True)
