@@ -1,0 +1,52 @@
+NATAL CONTAMINADO • V1 • teste 1.3
+
+No LaptopU, extraia o pacote em uma pasta nova. Abra um terminal nela e rode
+bash iniciar.sh
+É preciso Python 3.10 ou mais recente. A porta é 8764. Use uma rede local
+privada de confiança. O jogo usa HTTP e não precisa de serviços externos.
+
+1. No LaptopU abra http://127.0.0.1:8764/#narrador e digite o código privado
+   do terminal. Escolha tema, 5 a 7 jogadores e duração em segundos.
+2. No tablet abra pelo IP Wi-Fi mostrado no terminal e escolha Mesa central.
+   Confira o endereço abaixo do QR Code. Usar o IP Wi-Fi no tablet evita
+   selecionar por engano uma interface virtual. Toque em Ativar som para
+   ouvir o bip de teste, ajuste o volume e toque em Tela cheia. Mantenha
+   a aba visível e o tablet acordado. O volume final depende do dispositivo.
+3. Cada jogador escaneia o QR ou abre o mesmo endereço e toca em Entrar
+   como jogador. Selfie opcional. Nome único. Use o navegador habitual.
+4. Inicie a rodada. A mesa toca o sino e o CLAC das algemas. O relógio
+   fica vermelho no último minuto. Entre 10 e 1 há um bip por segundo.
+   Pausar interrompe os bips. Perda de rede ou suspensão pode pular avisos.
+   Apenas a mesa emite os sons. O tempo oficial continua no servidor.
+5. O narrador vê as ações, o histórico e quem não se comunica há 9 segundos.
+   As perguntas ao narrador permanecem anônimas e as notas são privadas.
+   Ao zerar, confira as consequências e publique. Não há animações de morte.
+   As algemas travam a escolha do terrorista, sem desfazer uma marcação.
+6. Ao publicar a vitória, todos veem os papéis. Revanche mantém nomes,
+   fotos e sessões. Ela limpa as ações, conversas e histórico e volta à
+   sala. Inicie para sortear de novo. Um indivíduo pode repetir seu papel.
+
+Recuperação
+Reabra #jogar no mesmo navegador, perfil, IP e porta. Sessões privadas,
+limpar os dados ou mudar de IP podem perder o vínculo. As abas #jogador1
+a #jogador7 são de teste e guardam sessões somente na aba.
+Ctrl+C salva e encerra. Rode o mesmo script na mesma pasta para voltar.
+O código do narrador muda a cada início do servidor. Se estava em andamento,
+a rodada volta pausada com o tempo salvo, sujeito ao intervalo de 1 segundo
+do último salvamento brusco. Use Continuar. A sala fica em dados/estado.json
+com fotos, notas e chaves de acesso locais. Não compartilhe essa pasta.
+Para apagar a partida e abrir outra sala, use Encerrar e limpar sala.
+O botão elimina os dados da sala atual, incluindo histórico e sessões.
+
+Testes
+http://127.0.0.1:8764/#teste contém as prévias e as abas de teste.
+As prévias individuais não usam a partida. As abas numeradas entram na sala.
+Os 53 testes rodam no início. Os relatórios em simulations/
+documentam os testes de estratégia. A especificação v1 original registra o
+planejamento inicial. Este guia descreve as decisões mais recentes.
+
+Docker
+Os arquivos de implantação estão preparados para uma etapa posterior.
+A imagem gera automaticamente uma interface sem o modo de teste e armazena
+a sala em volume separado. Defina NATAL_IP no .env local. Nenhuma
+instalação no LF1 é feita pelo script de teste.

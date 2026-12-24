@@ -1,0 +1,20 @@
+Você acredita que está infectado?
+Você já utilizou seu único exame?
+Seu último exame deu negativo?
+Você acha que foi infectado nesta rodada?
+Você acredita que alguém nesta mesa está escondendo uma infecção?
+Você é um cidadão comum?
+Você é o Policial?
+Você é o Terrorista?
+Você sabe quem é o Terrorista?
+Você desconfia de alguém que ainda está vivo?
+Você realizou alguma ação especial nesta rodada?
+Você tentou prejudicar outro jogador nesta partida?
+Você já mentiu durante algum interrogatório?
+Você pretende utilizar seu exame nesta rodada?
+Você está escondendo alguma informação importante dos outros jogadores?
+Você confia no jogador que está à sua esquerda?
+Você confia no jogador que está à sua direita?
+Você acredita que o Policial já identificou o Terrorista?
+Você considera que suas decisões estão ajudando os cidadãos?
+Você mentiu para alguém nesta rodada?

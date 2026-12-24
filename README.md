@@ -94,6 +94,10 @@ Historical security experiments are retained under `legacy/` when they no longer
 
 The Control API remains the verified baseline while MCP capabilities are developed and validated.
 
+## Local multiplayer projects
+
+- [Natal Contaminado](projects/jogo_do_virus/) — LAN game for 5–7 players and a narrator. Tested locally, with Docker Compose prepared for LF1.
+
 ## Studies
 
 Python coursework and exercises are preserved under [studies/python/](studies/python/) with filenames normalized to snake_case.

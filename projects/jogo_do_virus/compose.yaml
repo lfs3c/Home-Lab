@@ -1,0 +1,16 @@
+services:
+  natal:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${NATAL_IP:?Defina NATAL_IP no arquivo .env}:8764:8764"
+    environment:
+      NATAL_IP: "${NATAL_IP:?Defina NATAL_IP no arquivo .env}"
+    volumes:
+      - partida:/dados
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+volumes:
+  partida:
