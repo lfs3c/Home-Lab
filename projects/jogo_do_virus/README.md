@@ -2,7 +2,7 @@
 
 Jogo presencial de dedução social para 5 a 7 jogadores e um narrador. Cada jogador usa o navegador do celular. A mesa central exibe fotos, cronômetro e resultados públicos.
 
-**Versão 1.4 em teste local.** O pacote inclui uma configuração de Docker Compose para o LF1. A implantação ainda não foi realizada.
+**Versão 1.5 em teste local.** O pacote inclui uma configuração de Docker Compose para o LF1. A implantação ainda não foi realizada.
 
 ## Teste no LaptopU
 

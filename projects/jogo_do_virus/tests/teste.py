@@ -125,7 +125,9 @@ class Interface(unittest.TestCase):
     def test_arte_natal(self):
         import base64
         html=Path("index.html").read_text()
-        self.assertIn("Natal v1.4",html)
+        self.assertIn("Natal v1.5",html)
+        self.assertIn("Jogo criado por: Leandro Freitas",html)
+        self.assertIn("Como jogar • ações e privacidade",html)
         self.assertEqual(html.count("data:image/png;base64,"),5)
         art=html.split("body:not(.normal)::after,body:not(.normal) main::before{")[1]
         png=base64.b64decode(art.split("base64,")[1].split('"')[0],validate=True)
